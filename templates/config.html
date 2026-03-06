@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}CronoAula — Configurar Disciplina{% endblock %}
+{% block page_title %}⚙️ Configurar Disciplina{% endblock %}
+
+{% block content %}
+<div class="config-page">
+    <div class="config-container">
+        <!-- Form -->
+        <div class="config-form glass-card">
+            <div class="form-header">
+                <h2>Configurar Nova Disciplina</h2>
+                <p>Plano: <strong>{{ plano.nome_arquivo }}</strong></p>
+            </div>
+
+            <form action="{{ url_for('config', plano_id=plano.id) }}" method="POST">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="nome">📚 Nome da Disciplina</label>
+                        <input type="text" id="nome" name="nome" required placeholder="Ex: Desenvolvimento de Sistemas"
+                            class="form-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="professor">👨‍🏫 Nome do Professor</label>
+                        <input type="text" id="professor" name="professor" required placeholder="Ex: Prof. João Silva"
+                            class="form-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dia_semana">📅 Dia da Semana</label>
+                        <select id="dia_semana" name="dia_semana" required class="form-input">
+                            <option value="">Selecione...</option>
+                            <option value="Segunda">Segunda-feira</option>
+                            <option value="Terça">Terça-feira</option>
+                            <option value="Quarta">Quarta-feira</option>
+                            <option value="Quinta">Quinta-feira</option>
+                            <option value="Sexta">Sexta-feira</option>
+                            <option value="Sábado">Sábado</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="horario_inicio">🕐 Horário de Início</label>
+                        <input type="time" id="horario_inicio" name="horario_inicio" required class="form-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="horario_fim">🕑 Horário de Término</label>
+                        <input type="time" id="horario_fim" name="horario_fim" required class="form-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="carga_horaria">⏱️ Carga Horária (horas)</label>
+                        <input type="number" id="carga_horaria" name="carga_horaria" min="0" placeholder="Ex: 80"
+                            class="form-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="data_inicio">📆 Data de Início</label>
+                        <input type="date" id="data_inicio" name="data_inicio" class="form-input">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-full">
+                    <span class="btn-icon">🚀</span> Gerar Cronograma
+                </button>
+            </form>
+        </div>
+
+        <!-- Preview -->
+        <div class="config-preview">
+            <div class="preview-card glass-card">
+                <h3>📋 Tópicos Detectados</h3>
+                <p class="preview-subtitle">O sistema detectou os seguintes tópicos do plano de curso:</p>
+                <ul class="preview-list">
+                    {% for topic in preview_topics %}
+                    <li>
+                        <span class="preview-number">{{ loop.index }}</span>
+                        <span>{{ topic }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if preview_topics|length > 0 %}
+                <p class="preview-note">Cada tópico será uma aula no cronograma, seguida de uma atividade.</p>
+                {% endif %}
+            </div>
+
+            <div class="preview-card glass-card">
+                <h3>🎯 Competências Detectadas</h3>
+                <p class="preview-subtitle">Competências extraídas do plano de curso:</p>
+                <ul class="preview-list competencies">
+                    {% for comp in preview_competencies %}
+                    <li>
+                        <span class="preview-check">🎯</span>
+                        <span>{{ comp }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}CronoAula — Upload{% endblock %}
+{% block page_title %}📤 Enviar Plano de Curso{% endblock %}
+
+{% block content %}
+<div class="upload-page">
+    <div class="upload-container glass-card">
+        <div class="upload-header">
+            <h2>Enviar Plano de Curso</h2>
+            <p>Faça upload do seu plano de curso em formato PDF, DOCX ou TXT. O sistema irá extrair automaticamente os
+                conteúdos, competências e gerar o cronograma.</p>
+        </div>
+
+        <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" id="uploadForm">
+            <div class="drop-zone" id="dropZone">
+                <div class="drop-zone-content">
+                    <div class="drop-icon">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                    </div>
+                    <p class="drop-text">Arraste e solte seu arquivo aqui</p>
+                    <p class="drop-subtext">ou</p>
+                    <label class="btn btn-primary" for="fileInput">Selecionar Arquivo</label>
+                    <input type="file" name="file" id="fileInput" accept=".pdf,.docx,.txt" hidden>
+                    <p class="file-types">Formatos aceitos: PDF, DOCX, TXT (máx. 16MB)</p>
+                </div>
+                <div class="file-preview" id="filePreview" style="display: none;">
+                    <div class="file-preview-icon">📄</div>
+                    <div class="file-preview-info">
+                        <span class="file-preview-name" id="fileName"></span>
+                        <span class="file-preview-size" id="fileSize"></span>
+                    </div>
+                    <button type="button" class="file-preview-remove" id="removeFile">×</button>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg btn-full" id="submitBtn" disabled>
+                <span class="btn-icon">🚀</span> Enviar e Processar
+            </button>
+        </form>
+    </div>
+
+    <div class="upload-info glass-card">
+        <h3>ℹ️ Como funciona?</h3>
+        <div class="info-steps">
+            <div class="info-step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h4>Upload</h4>
+                    <p>Envie o plano de curso em PDF, DOCX ou TXT</p>
+                </div>
+            </div>
+            <div class="info-step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h4>Configuração</h4>
+                    <p>Defina disciplina, professor, dia e horário</p>
+                </div>
+            </div>
+            <div class="info-step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h4>Cronograma</h4>
+                    <p>O sistema gera automaticamente o cronograma com atividades</p>
+                </div>
+            </div>
+            <div class="info-step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h4>Acompanhamento</h4>
+                    <p>Acompanhe o progresso e use a IA para tirar dúvidas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}CronoAula — Competências: {{ disciplina.nome }}{% endblock %}
+{% block page_title %}🎯 Competências: {{ disciplina.nome }}{% endblock %}
+
+{% block content %}
+<div class="competencias-page">
+    <!-- Progress Summary -->
+    <div class="comp-summary glass-card">
+        <div class="comp-summary-grid">
+            <div class="comp-stat">
+                <span class="comp-stat-value">{{ disciplina.competencias|length }}</span>
+                <span class="comp-stat-label">Total de Competências</span>
+            </div>
+            <div class="comp-stat">
+                <span class="comp-stat-value">{{ disciplina.competencias|selectattr('adquirida')|list|length }}</span>
+                <span class="comp-stat-label">Competências Adquiridas</span>
+            </div>
+            <div class="comp-stat">
+                {% set acquired = disciplina.competencias|selectattr('adquirida')|list|length %}
+                {% set total_comp = disciplina.competencias|length %}
+                {% if total_comp > 0 %}
+                <span class="comp-stat-value">{{ ((acquired / total_comp) * 100)|round|int }}%</span>
+                {% else %}
+                <span class="comp-stat-value">0%</span>
+                {% endif %}
+                <span class="comp-stat-label">Progresso</span>
+            </div>
+        </div>
+        {% if total_comp > 0 %}
+        <div class="progress-bar-container large">
+            <div class="progress-bar" style="width: {{ ((acquired / total_comp) * 100)|round|int }}%">
+                <span class="progress-text">{{ ((acquired / total_comp) * 100)|round|int }}%</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Competencies List -->
+    <div class="comp-list">
+        {% for comp in disciplina.competencias %}
+        <div class="comp-card glass-card {% if comp.adquirida %}acquired{% endif %}" id="comp-{{ comp.id }}">
+            <div class="comp-header">
+                <button class="comp-toggle {% if comp.adquirida %}active{% endif %}"
+                    onclick="toggleCompetencia({{ comp.id }})"
+                    title="Marcar como {{ 'não adquirida' if comp.adquirida else 'adquirida' }}">
+                    {% if comp.adquirida %}✅{% else %}⬜{% endif %}
+                </button>
+                <div class="comp-info">
+                    <h3>{{ comp.descricao }}</h3>
+                    <span class="comp-category">{{ comp.categoria }}</span>
+                </div>
+            </div>
+
+            <!-- Rubrics Table -->
+            {% if comp.rubricas %}
+            <div class="rubrics-section">
+                <h4>📊 Rubricas de Avaliação</h4>
+                <div class="rubrics-grid">
+                    {% for rubrica in comp.rubricas %}
+                    <div class="rubric-card {{ rubrica.nivel|lower }}">
+                        <div class="rubric-level">
+                            {% if rubrica.nivel == 'Insuficiente' %}🔴
+                            {% elif rubrica.nivel == 'Regular' %}🟡
+                            {% elif rubrica.nivel == 'Bom' %}🟢
+                            {% elif rubrica.nivel == 'Excelente' %}🌟
+                            {% endif %}
+                            {{ rubrica.nivel }}
+                        </div>
+                        <p class="rubric-desc">{{ rubrica.descricao_nivel }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="page-actions">
+        <a href="{{ url_for('cronograma', disciplina_id=disciplina.id) }}" class="btn btn-primary">📅 Voltar ao
+            Cronograma</a>
+        <a href="{{ url_for('chat', plano_id=disciplina.plano_id) }}" class="btn btn-accent">🤖 Consultar Teacher IA</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function toggleCompetencia(compId) {
+        try {
+            const response = await fetch(`/competencia/${compId}/toggle`, { method: 'POST' });
+            const data = await response.json();
+
+            const card = document.getElementById(`comp-${compId}`);
+            const btn = card.querySelector('.comp-toggle');
+
+            if (data.adquirida) {
+                btn.innerHTML = '✅';
+                btn.classList.add('active');
+                card.classList.add('acquired');
+            } else {
+                btn.innerHTML = '⬜';
+                btn.classList.remove('active');
+                card.classList.remove('acquired');
+            }
+
+            // Recalculate stats
+            const allCards = document.querySelectorAll('.comp-card');
+            const acquiredCards = document.querySelectorAll('.comp-card.acquired');
+            const total = allCards.length;
+            const acq = acquiredCards.length;
+            const pct = total > 0 ? Math.round((acq / total) * 100) : 0;
+
+            // Update summary stats
+            const statValues = document.querySelectorAll('.comp-stat-value');
+            if (statValues.length >= 3) {
+                statValues[1].textContent = acq;
+                statValues[2].textContent = pct + '%';
+            }
+
+            // Update progress bar
+            const progressBar = document.querySelector('.comp-summary .progress-bar');
+            const progressText = document.querySelector('.comp-summary .progress-text');
+            if (progressBar) {
+                progressBar.style.width = pct + '%';
+                progressText.textContent = pct + '%';
+            }
+        } catch (error) {
+            console.error('Erro ao atualizar competência:', error);
+        }
+    }
+</script>
+{% endblock %}

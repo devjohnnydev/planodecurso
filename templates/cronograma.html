@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}CronoAula — Cronograma: {{ disciplina.nome }}{% endblock %}
+{% block page_title %}📅 Cronograma: {{ disciplina.nome }}{% endblock %}
+
+{% block content %}
+<div class="cronograma-page">
+    <!-- Discipline Info Header -->
+    <div class="disc-info-header glass-card">
+        <div class="disc-info-grid">
+            <div class="disc-info-item">
+                <span class="info-label">👨‍🏫 Professor</span>
+                <span class="info-value">{{ disciplina.professor }}</span>
+            </div>
+            <div class="disc-info-item">
+                <span class="info-label">📅 Dia</span>
+                <span class="info-value">{{ disciplina.dia_semana }}</span>
+            </div>
+            <div class="disc-info-item">
+                <span class="info-label">🕐 Horário</span>
+                <span class="info-value">{{ disciplina.horario_inicio }} - {{ disciplina.horario_fim }}</span>
+            </div>
+            <div class="disc-info-item">
+                <span class="info-label">📖 Aulas</span>
+                <span class="info-value" id="aulasCount">{{ disciplina.aulas_lecionadas }}/{{ disciplina.total_aulas
+                    }}</span>
+            </div>
+        </div>
+        <div class="progress-section">
+            <div class="progress-bar-container large">
+                <div class="progress-bar {% if disciplina.progresso == 100 %}complete{% endif %}" id="mainProgress"
+                    style="width: {{ disciplina.progresso }}%">
+                    <span class="progress-text" id="progressText">{{ disciplina.progresso }}%</span>
+                </div>
+            </div>
+        </div>
+        <div class="disc-actions">
+            <a href="{{ url_for('competencias', disciplina_id=disciplina.id) }}" class="btn btn-secondary btn-sm">🎯
+                Competências</a>
+            <a href="{{ url_for('chat', plano_id=disciplina.plano_id) }}" class="btn btn-accent btn-sm">🤖 Teacher
+                IA</a>
+            <form action="{{ url_for('delete_disciplina', disciplina_id=disciplina.id) }}" method="POST"
+                class="inline-form" onsubmit="return confirm('Tem certeza que deseja remover esta disciplina?')">
+                <button type="submit" class="btn btn-danger btn-sm">🗑️ Remover</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline-container">
+        {% for aula in disciplina.aulas %}
+        <div class="timeline-item {% if aula.status == 'lecionada' %}done{% endif %}" id="aula-{{ aula.id }}">
+            <div class="timeline-marker">
+                <button class="toggle-btn {% if aula.status == 'lecionada' %}active{% endif %}"
+                    data-aula-id="{{ aula.id }}" onclick="toggleAula({{ aula.id }})"
+                    title="Marcar como {{ 'planejada' if aula.status == 'lecionada' else 'lecionada' }}">
+                    {% if aula.status == 'lecionada' %}✅{% else %}⬜{% endif %}
+                </button>
+            </div>
+            <div class="timeline-content glass-card">
+                <div class="timeline-header">
+                    <h3>Aula {{ aula.numero }}: {{ aula.tema }}</h3>
+                    <span class="timeline-date">
+                        {% if aula.data_aula %}
+                        📆 {{ aula.data_aula.strftime('%d/%m/%Y') }}
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="timeline-details">
+                    <span class="status-badge {{ aula.status }}">
+                        {{ '✅ Lecionada' if aula.status == 'lecionada' else '📋 Planejada' }}
+                    </span>
+                </div>
+
+                {% if aula.atividade %}
+                <div class="activity-preview">
+                    <div class="activity-tag">
+                        <span class="activity-icon">📝</span>
+                        <span>{{ aula.atividade.titulo }}</span>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="timeline-actions">
+                    <a href="{{ url_for('aula_detail', aula_id=aula.id) }}" class="btn btn-primary btn-xs">📖 Ver
+                        Detalhes</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function toggleAula(aulaId) {
+        try {
+            const response = await fetch(`/aula/${aulaId}/toggle`, { method: 'POST' });
+            const data = await response.json();
+
+            // Update button
+            const btn = document.querySelector(`#aula-${aulaId} .toggle-btn`);
+            const item = document.getElementById(`aula-${aulaId}`);
+
+            if (data.status === 'lecionada') {
+                btn.innerHTML = '✅';
+                btn.classList.add('active');
+                item.classList.add('done');
+            } else {
+                btn.innerHTML = '⬜';
+                btn.classList.remove('active');
+                item.classList.remove('done');
+            }
+
+            // Update badge
+            const badge = item.querySelector('.status-badge');
+            badge.className = `status-badge ${data.status}`;
+            badge.textContent = data.status === 'lecionada' ? '✅ Lecionada' : '📋 Planejada';
+
+            // Update progress
+            document.getElementById('mainProgress').style.width = data.progresso + '%';
+            document.getElementById('progressText').textContent = data.progresso + '%';
+            document.getElementById('aulasCount').textContent = `${data.aulas_lecionadas}/${data.total_aulas}`;
+
+            if (data.progresso === 100) {
+                document.getElementById('mainProgress').classList.add('complete');
+            } else {
+                document.getElementById('mainProgress').classList.remove('complete');
+            }
+        } catch (error) {
+            console.error('Erro ao atualizar aula:', error);
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}CronoAula — Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Stats Row -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon">📄</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ planos|length }}</span>
+                <span class="stat-label">Planos de Curso</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📚</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ disciplinas|length }}</span>
+                <span class="stat-label">Disciplinas</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-info">
+                {% set total_lecionadas = disciplinas|map(attribute='aulas_lecionadas')|sum %}
+                {% set total_aulas = disciplinas|map(attribute='total_aulas')|sum %}
+                <span class="stat-value">{{ total_lecionadas }}/{{ total_aulas }}</span>
+                <span class="stat-label">Aulas Lecionadas</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📊</div>
+            <div class="stat-info">
+                {% if total_aulas > 0 %}
+                <span class="stat-value">{{ ((total_lecionadas / total_aulas) * 100)|round|int }}%</span>
+                {% else %}
+                <span class="stat-value">0%</span>
+                {% endif %}
+                <span class="stat-label">Progresso Geral</span>
+            </div>
+        </div>
+    </div>
+
+    {% if total_aulas > 0 %}
+    <div class="global-progress-card glass-card">
+        <h3>Progresso Geral</h3>
+        <div class="progress-bar-container large">
+            <div class="progress-bar" style="width: {{ ((total_lecionadas / total_aulas) * 100)|round|int }}%">
+                <span class="progress-text">{{ ((total_lecionadas / total_aulas) * 100)|round|int }}%</span>
+            </div>
+        </div>
+        <p class="progress-detail">{{ total_lecionadas }} de {{ total_aulas }} aulas concluídas</p>
+    </div>
+    {% endif %}
+
+    <!-- Disciplinas Grid -->
+    {% if disciplinas %}
+    <section class="section">
+        <h2 class="section-title">📚 Disciplinas</h2>
+        <div class="cards-grid">
+            {% for disc in disciplinas %}
+            <div class="discipline-card glass-card">
+                <div class="discipline-header">
+                    <h3>{{ disc.nome }}</h3>
+                    <span class="badge">{{ disc.dia_semana }}</span>
+                </div>
+                <div class="discipline-info">
+                    <p><span class="info-label">👨‍🏫 Professor:</span> {{ disc.professor }}</p>
+                    <p><span class="info-label">🕐 Horário:</span> {{ disc.horario_inicio }} - {{ disc.horario_fim }}
+                    </p>
+                    <p><span class="info-label">📖 Aulas:</span> {{ disc.aulas_lecionadas }}/{{ disc.total_aulas }}</p>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar {% if disc.progresso == 100 %}complete{% endif %}"
+                        style="width: {{ disc.progresso }}%">
+                        <span class="progress-text">{{ disc.progresso }}%</span>
+                    </div>
+                </div>
+                <div class="discipline-actions">
+                    <a href="{{ url_for('cronograma', disciplina_id=disc.id) }}" class="btn btn-primary btn-sm">📅
+                        Cronograma</a>
+                    <a href="{{ url_for('competencias', disciplina_id=disc.id) }}" class="btn btn-secondary btn-sm">🎯
+                        Competências</a>
+                    <a href="{{ url_for('chat', plano_id=disc.plano_id) }}" class="btn btn-accent btn-sm">🤖 Teacher
+                        IA</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Planos de Curso -->
+    {% if planos %}
+    <section class="section">
+        <h2 class="section-title">📄 Planos de Curso</h2>
+        <div class="table-container glass-card">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Arquivo</th>
+                        <th>Data de Upload</th>
+                        <th>Disciplinas</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for plano in planos %}
+                    <tr>
+                        <td><span class="file-icon">📄</span> {{ plano.nome_arquivo }}</td>
+                        <td>{{ plano.data_upload.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td>{{ plano.disciplinas|length }}</td>
+                        <td class="actions-cell">
+                            <a href="{{ url_for('config', plano_id=plano.id) }}" class="btn btn-primary btn-xs">+
+                                Disciplina</a>
+                            <a href="{{ url_for('chat', plano_id=plano.id) }}" class="btn btn-accent btn-xs">🤖 Chat</a>
+                            <form action="{{ url_for('delete_plano', plano_id=plano.id) }}" method="POST"
+                                class="inline-form"
+                                onsubmit="return confirm('Tem certeza que deseja remover este plano?')">
+                                <button type="submit" class="btn btn-danger btn-xs">🗑️</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Empty State -->
+    {% if not planos %}
+    <div class="empty-state glass-card">
+        <div class="empty-icon">📤</div>
+        <h2>Nenhum plano de curso cadastrado</h2>
+        <p>Comece enviando seu primeiro plano de curso para gerar o cronograma automaticamente.</p>
+        <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg">Enviar Plano de Curso</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

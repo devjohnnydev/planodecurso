@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Cronograma de Aulas{% endblock %}</title>
+    <meta name="description" content="Sistema inteligente de gestão de cronograma de aulas com IA Teacher">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span class="logo-icon">📚</span>
+                <span class="logo-text">CronoAula</span>
+            </div>
+        </div>
+        <ul class="nav-links">
+            <li>
+                <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">
+                    <span class="nav-icon">🏠</span>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('upload') }}" class="nav-link {% if request.endpoint == 'upload' %}active{% endif %}">
+                    <span class="nav-icon">📤</span>
+                    <span>Novo Plano</span>
+                </a>
+            </li>
+        </ul>
+
+        {% if request.endpoint in ['cronograma', 'aula_detail', 'competencias', 'chat'] %}
+        <div class="sidebar-section">
+            <h3 class="sidebar-section-title">Navegação</h3>
+            <ul class="nav-links">
+                {% if disciplina is defined %}
+                <li>
+                    <a href="{{ url_for('cronograma', disciplina_id=disciplina.id) }}" class="nav-link {% if request.endpoint == 'cronograma' %}active{% endif %}">
+                        <span class="nav-icon">📅</span>
+                        <span>Cronograma</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('competencias', disciplina_id=disciplina.id) }}" class="nav-link {% if request.endpoint == 'competencias' %}active{% endif %}">
+                        <span class="nav-icon">🎯</span>
+                        <span>Competências</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('chat', plano_id=disciplina.plano_id) }}" class="nav-link {% if request.endpoint == 'chat' %}active{% endif %}">
+                        <span class="nav-icon">🤖</span>
+                        <span>Teacher IA</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <header class="topbar">
+            <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+                <span></span><span></span><span></span>
+            </button>
+            <div class="topbar-title">
+                <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+            </div>
+            <div class="topbar-actions">
+                <span class="datetime" id="currentDateTime"></span>
+            </div>
+        </header>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+            {% for category, message in messages %}
+            <div class="flash-message flash-{{ category }}">
+                <span>{{ message }}</span>
+                <button class="flash-close" onclick="this.parentElement.remove()">×</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <!-- Page Content -->
+        <div class="content-area">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

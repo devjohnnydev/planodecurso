@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+
+{% block title %}CronoAula — Teacher IA{% endblock %}
+{% block page_title %}🤖 Teacher IA{% endblock %}
+
+{% block content %}
+<div class="chat-page">
+    <div class="chat-container glass-card">
+        <div class="chat-header">
+            <div class="chat-avatar">🤖</div>
+            <div class="chat-header-info">
+                <h2>Teacher IA</h2>
+                <p>Assistente pedagógico inteligente • Plano: {{ plano.nome_arquivo }}</p>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <p>Olá, Professor! 👋</p>
+                    <p>Sou o <strong>Teacher</strong>, seu assistente pedagógico inteligente. Estou aqui para ajudar com
+                        o plano de curso <strong>"{{ plano.nome_arquivo }}"</strong>.</p>
+                    <p>Posso ajudar com:</p>
+                    <ul>
+                        <li>📋 Interpretação do plano de curso</li>
+                        <li>📝 Sugestões de atividades e avaliações</li>
+                        <li>🎯 Competências e rubricas</li>
+                        <li>📚 Metodologias de ensino</li>
+                        <li>💡 Dicas pedagógicas</li>
+                    </ul>
+                    <p>O que gostaria de saber?</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-input-container">
+            <form id="chatForm" onsubmit="sendMessage(event)">
+                <div class="chat-input-wrapper">
+                    <textarea id="chatInput" placeholder="Digite sua pergunta sobre o plano de curso..." rows="1"
+                        autofocus></textarea>
+                    <button type="submit" class="chat-send-btn" id="sendBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quick Questions -->
+    <div class="quick-questions glass-card">
+        <h3>💡 Perguntas Rápidas</h3>
+        <div class="quick-questions-grid">
+            <button class="quick-q" onclick="askQuick('Resuma os principais tópicos do plano de curso')">
+                📋 Resumo do plano
+            </button>
+            <button class="quick-q" onclick="askQuick('Quais são as competências descritas no plano de curso?')">
+                🎯 Competências
+            </button>
+            <button class="quick-q"
+                onclick="askQuick('Sugira metodologias ativas de ensino para os tópicos deste plano')">
+                💡 Metodologias
+            </button>
+            <button class="quick-q" onclick="askQuick('Crie uma prova com 10 questões baseada neste plano de curso')">
+                📝 Criar prova
+            </button>
+            <button class="quick-q"
+                onclick="askQuick('Quais recursos didáticos posso usar para complementar as aulas deste plano?')">
+                📚 Recursos didáticos
+            </button>
+            <button class="quick-q"
+                onclick="askQuick('Sugira atividades práticas para os alunos baseadas no plano de curso')">
+                🛠️ Atividades práticas
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const planoId = {{ plano.id }};
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    // Auto-resize textarea
+    chatInput.addEventListener('input', function () {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+
+    // Enter to send (Shift+Enter for new line)
+    chatInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage(e);
+        }
+    });
+
+    function askQuick(question) {
+        chatInput.value = question;
+        sendMessage(new Event('submit'));
+    }
+
+    async function sendMessage(e) {
+        e.preventDefault();
+        const pergunta = chatInput.value.trim();
+        if (!pergunta) return;
+
+        // Add user message
+        addMessage(pergunta, 'user');
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+
+        // Show typing indicator
+        const typingId = showTyping();
+
+        // Disable input
+        sendBtn.disabled = true;
+        chatInput.disabled = true;
+
+        try {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pergunta, plano_id: planoId })
+            });
+            const data = await response.json();
+
+            removeTyping(typingId);
+
+            if (data.resposta) {
+                addMessage(data.resposta, 'bot');
+            } else if (data.error) {
+                addMessage('❌ ' + data.error, 'bot error');
+            }
+        } catch (error) {
+            removeTyping(typingId);
+            addMessage('❌ Erro de conexão. Tente novamente.', 'bot error');
+        } finally {
+            sendBtn.disabled = false;
+            chatInput.disabled = false;
+            chatInput.focus();
+        }
+    }
+
+    function addMessage(text, type) {
+        const div = document.createElement('div');
+        div.className = `message ${type}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        avatar.textContent = type === 'user' ? '👨‍🏫' : '🤖';
+
+        const content = document.createElement('div');
+        content.className = 'message-content';
+
+        // Simple markdown-like rendering
+        let html = text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/`(.*?)`/g, '<code>$1</code>')
+            .replace(/^### (.*$)/gm, '<h4>$1</h4>')
+            .replace(/^## (.*$)/gm, '<h3>$1</h3>')
+            .replace(/^# (.*$)/gm, '<h2>$1</h2>')
+            .replace(/^- (.*$)/gm, '<li>$1</li>')
+            .replace(/^\d+\. (.*$)/gm, '<li>$1</li>')
+            .replace(/\n/g, '<br>');
+
+        // Wrap consecutive <li> elements in <ul>
+        html = html.replace(/(<li>.*?<\/li>(<br>)?)+/g, '<ul>$&</ul>');
+        html = html.replace(/<br><\/ul>/g, '</ul>');
+        html = html.replace(/<ul><br>/g, '<ul>');
+
+        content.innerHTML = html;
+
+        div.appendChild(avatar);
+        div.appendChild(content);
+        chatMessages.appendChild(div);
+
+        // Scroll to bottom with smooth animation
+        chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
+    }
+
+    function showTyping() {
+        const id = 'typing-' + Date.now();
+        const div = document.createElement('div');
+        div.className = 'message bot typing';
+        div.id = id;
+        div.innerHTML = `
+        <div class="message-avatar">🤖</div>
+        <div class="message-content">
+            <div class="typing-indicator">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+    `;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
+        return id;
+    }
+
+    function removeTyping(id) {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    }
+</script>
+{% endblock %}

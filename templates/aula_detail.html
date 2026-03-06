@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}CronoAula — Aula {{ aula.numero }}{% endblock %}
+{% block page_title %}📖 Aula {{ aula.numero }}: {{ aula.tema }}{% endblock %}
+
+{% block content %}
+<div class="aula-detail-page">
+    <div class="aula-header glass-card">
+        <div class="aula-header-content">
+            <div class="aula-number">Aula {{ aula.numero }}</div>
+            <h2>{{ aula.tema }}</h2>
+            <div class="aula-meta">
+                {% if aula.data_aula %}
+                <span class="meta-item">📆 {{ aula.data_aula.strftime('%d/%m/%Y') }}</span>
+                {% endif %}
+                <span class="meta-item">📚 {{ aula.disciplina.nome }}</span>
+                <span class="meta-item">👨‍🏫 {{ aula.disciplina.professor }}</span>
+                <span class="status-badge {{ aula.status }} large">
+                    {{ '✅ Lecionada' if aula.status == 'lecionada' else '📋 Planejada' }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    {% if aula.atividade %}
+    <div class="activity-detail glass-card">
+        <div class="activity-detail-header">
+            <span class="activity-type-badge {{ aula.atividade.tipo }}">
+                {% if aula.atividade.tipo == 'exercício' %}📝 Exercício Prático
+                {% elif aula.atividade.tipo == 'pesquisa' %}🔍 Pesquisa Dirigida
+                {% elif aula.atividade.tipo == 'discussão' %}💬 Discussão em Grupo
+                {% elif aula.atividade.tipo == 'projeto' %}🛠️ Mini-Projeto
+                {% elif aula.atividade.tipo == 'estudo_caso' %}📊 Estudo de Caso
+                {% else %}📝 {{ aula.atividade.tipo }}
+                {% endif %}
+            </span>
+            <h3>{{ aula.atividade.titulo }}</h3>
+        </div>
+        <div class="activity-description">
+            {{ aula.atividade.descricao | replace('\n', '<br>') | safe }}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Navigation -->
+    <div class="aula-navigation">
+        {% set prev_aula = aula.disciplina.aulas | selectattr('numero', 'equalto', aula.numero - 1) | first %}
+        {% set next_aula = aula.disciplina.aulas | selectattr('numero', 'equalto', aula.numero + 1) | first %}
+
+        {% if prev_aula %}
+        <a href="{{ url_for('aula_detail', aula_id=prev_aula.id) }}" class="btn btn-secondary">
+            ← Aula {{ prev_aula.numero }}
+        </a>
+        {% else %}
+        <span></span>
+        {% endif %}
+
+        <a href="{{ url_for('cronograma', disciplina_id=aula.disciplina.id) }}" class="btn btn-primary">
+            📅 Voltar ao Cronograma
+        </a>
+
+        {% if next_aula %}
+        <a href="{{ url_for('aula_detail', aula_id=next_aula.id) }}" class="btn btn-secondary">
+            Aula {{ next_aula.numero }} →
+        </a>
+        {% else %}
+        <span></span>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
